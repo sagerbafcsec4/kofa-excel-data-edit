@@ -696,8 +696,34 @@ def add_hyoki_to_summary(wb, dst_wb, tab_name=None):
         suffix = "_" + str(i)
         title = base[:31 - len(suffix)] + suffix
         i += 1
-    copy_ws_into(ws, dst_wb, title)
+    dst = copy_ws_into(ws, dst_wb, title)
+    _fit_summary_print(ws, dst)
     return title
+
+
+def _fit_summary_print(src, dst):
+    """表記まとめのタブの印刷を、元の表記シートと同じ「表だけを用紙1枚・真ん中」にそろえる(2026-11-30)。
+    写したタブは空のマス(1000行目まで)にも元の文字の設定が付くため、Excel がそれを印刷範囲に数え、
+    「1枚に収める」で表が豆粒になり白紙も付いていた。印刷範囲を表のある所だけに決めて防ぐ。"""
+    if not dst.print_area:
+        last_r = last_c = 0
+        for row in dst.iter_rows():
+            for c in row:
+                filled = c.value not in (None, "")
+                if not filled and c.has_style:
+                    b = c.border
+                    filled = any(getattr(b, s) is not None and getattr(b, s).style
+                                 for s in ("left", "right", "top", "bottom"))
+                    filled = filled or bool(c.fill is not None and c.fill.patternType)
+                if filled:
+                    last_r = max(last_r, c.row); last_c = max(last_c, c.column)
+        if last_r and last_c:
+            dst.print_area = f"A1:{get_column_letter(last_c)}{last_r}"
+    try:
+        dst.print_options.horizontalCentered = src.print_options.horizontalCentered
+        dst.print_options.verticalCentered = src.print_options.verticalCentered
+    except Exception:
+        pass
 
 # ============================================================
 # 新加入選手の判定と着色
