@@ -260,7 +260,7 @@
           <label class="chk"><input id="pdfOut" type="checkbox"> PDF版も出力する</label>
           <div id="pdfState" class="pdfstate" style="display:none;"><span id="pdfStateText"></span> <button id="pdfRetry" class="small" type="button" style="display:none;">もう一度確かめる</button></div>
         </div>
-        <div class="sr">できたExcelと同じ中身・同じ名前のPDFを1つずつ付けます（全シート入り）。このPCのExcelで作るので、1チーム10秒ほどかかります。</div>
+        <div class="sr">できたExcelと同じ中身・同じ名前のPDFを作れるようにします（全シート入り）。ZIPに入る「PDFにする」をダブルクリックすると、お使いのPCのExcelがPDFを作ります（1チーム10秒ほど）。<b>Windows専用</b>です。Macの方は、Windowsの方にExcelを渡して作ってもらってください。</div>
       </div>
     </div>
   </div>
@@ -278,7 +278,7 @@
     <div id="zip"></div>
     <div id="dl" class="dl"></div>
     <details class="detail" id="detail"><summary>処理の詳細を表示</summary><div id="log"></div></details>
-    <details class="more safe"><summary>数字は書き換えず、ファイルは外へ送りません（詳しく）</summary><p>やるのは行/列/シートの削除・列幅/フォント/縮小表示/印刷範囲の調整だけ。<b>試合日を指定したときのみ</b>、表記・経歴シートの「歳」列と、差し込んだ選手表の「Age」列（監督の行まで）に、試合当日の年齢を入れます。それ以外の<b>セルの値・数字は一切書き換えません</b>（出力前に全セルを自動照合し変更を検知したら中止。歳列は試合日を指定したときのみ照合対象外）。新加入の色付けをONにしたときは、表記・経歴シートの該当行に<b>背景色を付けるだけ</b>です（値は変わりません）。また<b>常に</b>、全シートの中身とシート名から「女子」という文字だけを取り除きます（この変更は自動照合の対象外です）。<b>公式戦とリーグ戦を合体するとき</b>は、シートを写して並べ替え・名前を付け直すだけで、選手表の「Age」のほかに値は変えません（出力前に、合体後の全シートを写し元と1セルずつ照合し、違いがあれば中止）。元ファイルは変更せず別ファイルをダウンロード。処理はすべてブラウザ内で完結し、ファイルは外部送信されません。<b>「PDF版も出力する」のとき</b>だけ、できたExcelをこのPCの中で動く「PDF係」に渡し、このPCのExcelでPDFにします（この場合もPCの外へは出ません）。</p></details>
+    <details class="more safe"><summary>数字は書き換えず、ファイルは外へ送りません（詳しく）</summary><p>やるのは行/列/シートの削除・列幅/フォント/縮小表示/印刷範囲の調整だけ。<b>試合日を指定したときのみ</b>、表記・経歴シートの「歳」列と、差し込んだ選手表の「Age」列（監督の行まで）に、試合当日の年齢を入れます。それ以外の<b>セルの値・数字は一切書き換えません</b>（出力前に全セルを自動照合し変更を検知したら中止。歳列は試合日を指定したときのみ照合対象外）。新加入の色付けをONにしたときは、表記・経歴シートの該当行に<b>背景色を付けるだけ</b>です（値は変わりません）。また<b>常に</b>、全シートの中身とシート名から「女子」という文字だけを取り除きます（この変更は自動照合の対象外です）。<b>公式戦とリーグ戦を合体するとき</b>は、シートを写して並べ替え・名前を付け直すだけで、選手表の「Age」のほかに値は変えません（出力前に、合体後の全シートを写し元と1セルずつ照合し、違いがあれば中止）。元ファイルは変更せず別ファイルをダウンロード。処理はすべてブラウザ内で完結し、ファイルは外部送信されません。<b>PDF</b>は、ZIPに入る「PDFにする」がお使いのPCのExcelで作ります（この場合もPCの外へは出ません）。</p></details>
   </div>
 </div>
 
@@ -569,7 +569,26 @@ function download(name, u8){
   const blob=new Blob([u8],{type:/\.pdf$/i.test(name) ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; a.textContent="⬇ "+name; return a;
 }
-// ===== PDF版（2026-12-27）: このPCで待っている「PDF係」(pdf_helper/) に渡し、Excel本体でPDFにしてもらう =====
+// ===== PDF版 =====
+// ふつうの人（2026-12-28）: ZIPに「PDFにする.bat」(中身は pdf_tool.txt) を入れ、展開後にダブルクリックしてもらう
+// PDF係があるPC（2026-12-27）: 待っている「PDF係」(pdf_helper/) に渡し、その場でPDFにする。
+//   使うのは #pdf-helper を付けて一度開いたブラウザだけ（ほかの人にChromeの接続許可を聞かせないため。#pdf-helper-off で戻る）
+const BAT_NAME="PDFにする.bat";
+let batBytes=null;
+async function loadBat(){
+  try{
+    const r=await fetch("pdf_tool.txt?v="+Date.now()); const t=await r.text();
+    if(r.ok && t.startsWith("@echo off")) batBytes=new TextEncoder().encode(t.replace(/\r?\n/g, "\r\n"));   // .bat の改行は必ずCRLF
+  }catch(e){}
+  return batBytes!==null;
+}
+loadBat();
+let usePdfHelper=false;
+try{
+  if(location.hash==="#pdf-helper") localStorage.setItem("kofaPdfHelper","1");
+  if(location.hash==="#pdf-helper-off") localStorage.removeItem("kofaPdfHelper");
+  usePdfHelper=localStorage.getItem("kofaPdfHelper")==="1";
+}catch(e){}
 const PDF_URL="http://127.0.0.1:47821";
 async function pdfAlive(){
   try{
@@ -587,12 +606,17 @@ async function checkPdf(){
   const no=++pdfCheckNo, box=$("pdfState"), tx=$("pdfStateText"), on=$("pdfOut").checked;
   box.style.display = on ? "" : "none"; $("pdfRetry").style.display="none";
   if(!on) return;
+  if(!usePdfHelper){
+    box.className="pdfstate";
+    tx.textContent="ZIPに「PDFにする」を一緒に入れます。ZIPを展開してから、「PDFにする」をダブルクリックしてください。";
+    return;
+  }
   box.className="pdfstate"; tx.textContent="PDF係を確かめています…（Chromeが接続の許可を聞いてきたら「許可」を押してください）";
   const ok=await pdfAlive();
   if(no!==pdfCheckNo) return;
   box.className="pdfstate "+(ok ? "ok" : "ng");
   tx.textContent = ok ? "✔ 準備OK（PDF係が動いています）"
-    : "⚠ PDF係につながりません。「PDF係を起こす」をダブルクリックするか、Chromeの接続の許可を確かめてください。このまま実行するとExcelだけ出ます。";
+    : "⚠ PDF係につながりません。「PDF係を起こす」をダブルクリックするか、Chromeの接続の許可を確かめてください。このまま実行すると、代わりにZIPへ「PDFにする」を入れます。";
   $("pdfRetry").style.display = ok ? "none" : "";
 }
 $("pdfOut").onchange=checkPdf; $("pdfRetry").onclick=checkPdf;
@@ -718,8 +742,8 @@ runBtn.onclick=async()=>{
     }
   }
   // PDF版(オプション): Excelは全部できているので、ここで失敗してもExcelは受け取れる
-  let nPdf=0;
-  if(wantPdf && outNames.length){
+  let nPdf=0, withBat=false;
+  if(wantPdf && outNames.length && usePdfHelper){
     log("\n===== PDF版 =====");
     const xl=outNames.slice(), putOut=pyodide.globals.get("put_output");
     let alive=await pdfAlive();
@@ -745,15 +769,26 @@ runBtn.onclick=async()=>{
     runBtn.textContent="処理中…";
     checkPdf();
   }
+  // PDFを直接作らない・作れなかったとき: 「PDFにする」をZIPに入れる（すでにあるPDFは飛ばすので、足りない分だけ作られる）
   const nOut = outNames.length;
-  if(nOut>1){
+  if(wantPdf && nOut && (!usePdfHelper || pdfFailed.length)){
+    withBat = batBytes!==null || await loadBat();
+    if(withBat) pyodide.globals.get("put_output")(BAT_NAME, batBytes);
+    else log("!! 「PDFにする」を読み込めませんでした");
+  }
+  if(nOut>1 || withBat){
     try{
-      const zip=toU8(pyodide.globals.get("make_zip")(outNames.join("\n")));
+      const zip=toU8(pyodide.globals.get("make_zip")(outNames.concat(withBat ? [BAT_NAME] : []).join("\n")));
       const a=document.createElement("a");
       a.className="zipbtn";
       a.href=URL.createObjectURL(new Blob([zip],{type:"application/zip"}));
-      a.download=zipName(); a.textContent="⬇ ZIPでまとめてダウンロード（"+nOut+"ファイル）";
+      a.download=zipName(); a.textContent="⬇ ZIPでまとめてダウンロード（"+nOut+"ファイル"+(withBat ? "＋「PDFにする」" : "")+"）";
       $("zip").appendChild(a);
+      if(withBat){
+        const g=document.createElement("div"); g.className="pdfstate"; g.style.margin="0 0 14px";
+        g.innerHTML="<b>PDFの作り方（Windows専用）</b><br>① 上のZIPをダウンロードし、右クリックして「すべて展開」<br>② 展開したフォルダの「PDFにする」をダブルクリック（1件10秒ほど）<br>③ 同じフォルダに、Excelと同じ名前のPDFができます";
+        $("zip").appendChild(g);
+      }
       const lab=document.createElement("div"); lab.className="dl-label"; lab.textContent="個別にダウンロード：";
       $("dl").prepend(lab);
     }catch(e){ log("ZIP作成エラー: "+e); }
@@ -773,8 +808,16 @@ runBtn.onclick=async()=>{
           await w.write(toU8(getOut(nm))); await w.close();
           saved++;
         }
+        let extra="";
+        if(withBat){   // ブラウザの守りで .bat だけ断られることがあるので、Excelとは分けて扱う
+          try{
+            const w=await (await dir.getFileHandle(BAT_NAME, {create:true})).createWritable();
+            await w.write(batBytes); await w.close();
+            extra="\n「PDFにする」も入れました。ダブルクリックするとPDFができます。";
+          }catch(e){ log("「PDFにする」をフォルダに保存できませんでした: "+e); extra="\n「PDFにする」はブラウザに止められて保存できませんでした。PDFを作るときはZIPを使ってください。"; }
+        }
         log("📁 フォルダへ "+saved+" 件を保存しました");
-        alert(saved+" 件を選んだフォルダに保存しました。");
+        alert(saved+" 件を選んだフォルダに保存しました。"+extra);
       }catch(e){ if(e && e.name!=="AbortError") log("フォルダ保存エラー: "+e); }
     };
     $("zip").appendChild(fb);
@@ -787,9 +830,13 @@ runBtn.onclick=async()=>{
       + blocked.join("<br>・");
     detailEl.open=true;
   }
+  if(wantPdf && nOut && !usePdfHelper && !withBat){
+    $("alert").className="alert danger";
+    $("alert").append("⚠ 「PDFにする」を読み込めなかったため、Excelだけを出しました。PDFも必要なときは、ページを開き直してもう一度実行してください。");
+  }
   if(pdfFailed.length){
     const box=document.createElement("div");
-    box.append("⚠ PDFを作れなかったファイルがあります（Excelは下から受け取れます）。PDF係が動いているか確かめて、もう一度実行してください：");
+    box.append("⚠ PDFを作れなかったファイルがあります（Excelは下から受け取れます）。"+(withBat ? "ZIPに入れた「PDFにする」をダブルクリックすると、足りないPDFだけ作れます：" : "PDF係が動いているか確かめて、もう一度実行してください："));
     for(const nm of pdfFailed){ box.append(document.createElement("br"), "・"+nm); }
     $("alert").className="alert danger"; $("alert").appendChild(box);
     detailEl.open=true;

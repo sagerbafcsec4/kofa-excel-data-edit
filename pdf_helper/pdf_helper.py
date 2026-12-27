@@ -22,7 +22,7 @@ import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = 1
+VERSION = 2
 PORT = 47821
 HEADER = "X-Kofa-Pdf"
 ORIGINS = {"https://kofa-excel-data-edit.pages.dev"}
@@ -59,6 +59,23 @@ def _kill(pid, flag):
                    creationflags=subprocess.CREATE_NO_WINDOW)
 
 
+def use_pdf_printer(app):
+    """Excel は PDF を作るときも「いつも使うプリンター」を見る。つながらないと待ち画面で止まり、
+    機種によっては用紙の寸法も狂うので、この Excel の中だけ Windows 標準のものに替える
+    (PCの設定は変わらない)。冊子が無いと替えられないので、空の冊子を開いて返す。"""
+    import winreg
+    blank = app.Workbooks.Add()
+    try:
+        name = "Microsoft Print to PDF"
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                            r"Software\Microsoft\Windows NT\CurrentVersion\Devices") as k:
+            port = winreg.QueryValueEx(k, name)[0].split(",")[1]
+        app.ActivePrinter = "%s on %s" % (name, port)
+    except Exception as e:
+        log("PDF用のプリンターに替えられず、いつものプリンターで続けます: %s" % e)
+    return blank
+
+
 def convert(xlsx):
     """xlsx のバイト列 → 「ブック全体」の PDF のバイト列"""
     import pythoncom
@@ -68,7 +85,7 @@ def convert(xlsx):
     work = tempfile.mkdtemp(prefix="kofa_pdf_")
     src, dst = os.path.join(work, "book.xlsx"), os.path.join(work, "book.pdf")
     flag = {"timeout": False}
-    app = wb = timer = None
+    app = wb = blank = timer = None
     pythoncom.CoInitialize()
     try:
         with open(src, "wb") as f:
@@ -82,6 +99,7 @@ def convert(xlsx):
         app.Visible = False
         app.DisplayAlerts = False
         app.AutomationSecurity = 3       # マクロは動かさない
+        blank = use_pdf_printer(app)
         wb = app.Workbooks.Open(src, 0, True)   # リンク更新なし・読み取り専用
         # ブックに対して呼ぶ = 発行対象「ブック全体」。
         # PDF / 標準の品質 / プロパティを含める / 印刷範囲は無視しない
@@ -101,11 +119,12 @@ def convert(xlsx):
     finally:
         if timer:
             timer.cancel()
-        try:
-            if wb is not None:
-                wb.Close(False)
-        except Exception:
-            pass
+        for b in (wb, blank):
+            try:
+                if b is not None:
+                    b.Close(False)
+            except Exception:
+                pass
         try:
             if app is not None:
                 if app.Workbooks.Count:
@@ -118,7 +137,7 @@ def convert(xlsx):
                     app.Quit()
         except Exception:
             pass
-        wb = app = None
+        b = wb = blank = app = None
         pythoncom.CoUninitialize()
         shutil.rmtree(work, ignore_errors=True)
 
