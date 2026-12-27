@@ -29,7 +29,7 @@ Write-Host '終わるまで、この画面は閉じないでください。'
 Write-Host ''
 
 $made = 0; $skipped = 0; $failed = @()
-$app = $null
+$app = $null; $blank = $null
 $work = Join-Path ([IO.Path]::GetTempPath()) ('kofa_pdf_' + [guid]::NewGuid().ToString('N'))
 try {
     try {
@@ -43,6 +43,17 @@ try {
         Write-Host 'Windows 版の Excel が入っていないか、会社の設定で止められている可能性があります。'
         Write-Host "詳細: $($_.Exception.Message)"
         exit 1
+    }
+    # Excel は PDF を作るときも「いつも使うプリンター」につなごうとし、つながらないと待ち画面で止まる。
+    # この Excel の中だけ Windows 標準の Microsoft Print to PDF に替える（PC の設定は変わらない）。
+    # 冊子が1つも開いていないと替えられないので、空の冊子を最後まで開いておく。
+    try {
+        $blank = $app.Workbooks.Add()
+        $name = 'Microsoft Print to PDF'
+        $dev = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Devices').$name
+        $app.ActivePrinter = "$name on $(($dev -split ',')[1])"
+    } catch {
+        Write-Host '（PDF 用のプリンターに替えられなかったので、いつものプリンターの設定で作ります）' -ForegroundColor Yellow
     }
     [void](New-Item -ItemType Directory -Path $work)
     $i = 0
@@ -76,6 +87,7 @@ try {
     }
 } finally {
     if ($app) {
+        if ($blank) { try { $blank.Close($false) } catch {}; $blank = $null }
         try {
             if ($app.Workbooks.Count) {
                 # 途中でダブルクリックされた別の冊子が入ってきていたら、閉じずに渡す
