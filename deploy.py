@@ -25,7 +25,7 @@ import time
 import urllib.request
 
 # 公開するファイル（存在するものだけ送る）
-DEPLOY_FILES = ["index.html", "format_records.py", "pdf_tool.txt"]
+DEPLOY_FILES = ["index.html", "format_records.py"]
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 

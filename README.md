@@ -18,10 +18,10 @@
 1. `format_records.py`（ロジック）や `index.html`（画面）を編集
 2. このリポジトリにコミット・プッシュ（GitHubが正本。GitHub Pagesがまだ生きていれば数十秒で自動反映）
 3. Cloudflare Pagesは自動反映されない（GitHub連携ではなく手動配置のため）。反映するには
-   `index.html`・`format_records.py`・`pdf_tool.txt` の3つだけを別フォルダにコピーしてから
+   `index.html` と `format_records.py` の2つだけを別フォルダにコピーしてから
    （`.git` や配布用の `.pyw`/`.bat` まで公開しないため）、次を実行する:
    ```
-   npx wrangler pages deploy <3ファイルだけ入れたフォルダ> --project-name kofa-excel-data-edit --branch main
+   npx wrangler pages deploy <2ファイルだけ入れたフォルダ> --project-name kofa-excel-data-edit --branch main
    ```
    数秒で https://kofa-excel-data-edit.pages.dev/ に反映される（古い表示が出たら Ctrl+F5）。
    初回のみ `npx wrangler login` でのログインが必要。
@@ -62,27 +62,6 @@
   同じ略号のファイルが3つ以上・公式戦どうし等で組にできないときだけ、従来どおり1つずつ整える（`_processed`）
 - 安全: 合体後の全シートを写し元と1セルずつ照合（`verify_merge`）。違いがあれば出力を中止
 
-## PDF版も出力する（2026-12-27追加・Web版のみ）
-
-できたExcel1つにつき同じ名前のPDFを1つ作れるようにする（表記まとめにも付く）。ブラウザの中にはExcelがいないので、
-どちらの道も**使う人のPCのExcel**で「発行対象＝ブック全体」のPDFにする。ファイルはPCの外へ出ない。
-
-**社内のみんな（2026-12-28〜・準備なし・Windows専用）**: ZIPに「PDFにする.bat」が入る。展開してダブルクリックすると、
-同じフォルダのExcelが全部PDFになる。中身の正本は `pdf_tool.txt`（サイトと一緒に公開。Windowsに元からあるPowerShellでExcelを動かす）。
-同じ名前のPDFがあれば上書きせず飛ばす。Excelだけの個別ダウンロードには付けない（ダウンロードフォルダのExcelを全部変換してしまうため）。
-
-**PDF係があるPC（持ち主のPCだけ）**: `https://kofa-excel-data-edit.pages.dev/#pdf-helper` を一度開くとそのブラウザが覚え、
-このPCで待っている「PDF係」（`pdf_helper/`・公開しない）に渡してその場でPDFまで出す。`#pdf-helper-off` で戻る。
-つながらない・一部失敗のときは「PDFにする」が代わりにZIPへ入る。
-
-- 準備（最初に1回）: `pdf_helper/PDF係を準備.bat`。以後はWindowsにサインインすると自動で起きる（画面は出ない）。Excelと、Pythonの部品 `pywin32` が要る
-- 起こす: `PDF係を起こす.bat` ／ やめる（自動起動の登録も外す）: `PDF係をやめる.bat`
-- このフォルダを移動したら、もう一度「準備」をする
-- 初めて使うとき、Chromeが「このPC内への接続」の許可を聞いたら「許可」を押す
-- うまくいかないとき: `%LOCALAPPDATA%\kofa-pdf-helper\log.txt` に記録がある。PDFに失敗してもExcelは必ず受け取れ、足りないPDFは画面に名前が出る
-- 守り: 待つのは `127.0.0.1:47821` だけ。受け付けるのは公開サイトのページからの依頼だけ（Origin・Host・専用ヘッダーを確かめる）。マクロは動かさない。180秒で終わらなければ自分が起こしたExcelだけを終わらせる
-- どちらの道も、PDFを作る間だけExcelのプリンターを「Microsoft Print to PDF」に替える（PCの設定は変わらない）。いつものプリンターにつながらないPCで「プリンターの接続を待っています」と止まる／機種によって用紙の寸法がA4/A3からずれる、の2つを防ぐため
-
 ## シート判定（名前ではなく構造で判定）
 
 - §A 出場記録 / §B シーズン記録 / §C フォーメーション(過去) / §D 表記 / §E 経歴
@@ -94,12 +73,15 @@
 |---|---|
 | `index.html` | Webアプリ。実行時に `format_records.py` を読み込む |
 | `format_records.py` | **整形ロジック本体（唯一の正本）** |
-| `pdf_tool.txt` | ZIPに入れる「PDFにする.bat」の中身（正本） |
-| `pdf_helper/` | PDF係（「PDF版も出力する」用。このPCだけで動く） |
 | `soccer_format_app.pyw` / `build_exe.py` / `EXEを作成.bat` / `アプリを起動.bat` | デスクトップ版（インストール不要の.exe作成用） |
 | `はじめにお読みください.md` / `README_公開手順.md` | 説明書 |
 
 ## 仕組み
 
 - ブラウザ上の Python（Pyodide）＋ openpyxl で `format_records.py` を実行。
-- 処理はすべて利用者のブラウザ内で完結し、ファイルは外部送信されない（PDFも使う人のPCの中のExcelで作る）。
+- 処理はすべて利用者のブラウザ内で完結し、ファイルは外部送信されない。
+
+## PDFにしたいとき
+
+このアプリにPDF出力は無い。できたExcelを、ポータルの「データPDF化」（https://kofa-portal.pages.dev/pdf/ ・保管庫 `kofa-portal` の `pdf/`）に入れる。
+2026-12-27〜28に試した「各PCのExcelにPDFを作らせる方式」は、社内PCで動かない例がありやめた。部品は `_archive/pdf_261228/` にある（公開しない）。

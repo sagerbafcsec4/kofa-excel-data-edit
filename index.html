@@ -52,10 +52,6 @@
   .setblock-title{ display:flex; align-items:center; gap:9px; font-weight:800; font-size:.92rem; color:var(--p1); margin:0 0 14px; padding-bottom:10px; border-bottom:1px solid var(--line); }
   .setblock-title .dot{ width:9px; height:9px; border-radius:50%; background:var(--grad); flex:0 0 auto; }
   .setblock .setq:first-child{ margin-top:0 !important; }
-  #zip > *{ margin-right:8px; }
-  .pdfstate{ margin-top:10px; padding:10px 12px; border-radius:8px; font-size:13px; line-height:1.7; background:var(--soft); border:1px solid var(--line); }
-  .pdfstate.ok{ background:#edf8f0; border-color:#b5dfc0; color:#1d6b36; }
-  .pdfstate.ng{ background:#fff7e6; border-color:#efd08f; color:#7a5200; }
   .hint{ font-size:.8rem; color:var(--muted); margin:4px 0 0; }
   .srow{ display:grid; grid-template-columns:minmax(0,1fr) 280px; gap:24px; align-items:start; padding:10px 0; }
   .srow + .srow{ border-top:1px dashed var(--line); }
@@ -252,17 +248,6 @@
         <div class="sr">全ファイルの表記シートを1冊に集めます。タブ名はファイル名の頭の略号（例：MCI）。</div>
       </div>
     </div>
-
-    <div class="setblock">
-      <div class="setblock-title"><span class="dot"></span>PDF出力</div>
-      <div class="srow">
-        <div class="sl">
-          <label class="chk"><input id="pdfOut" type="checkbox"> PDF版も出力する</label>
-          <div id="pdfState" class="pdfstate" style="display:none;"><span id="pdfStateText"></span> <button id="pdfRetry" class="small" type="button" style="display:none;">もう一度確かめる</button></div>
-        </div>
-        <div class="sr">できたExcelと同じ中身・同じ名前のPDFを作れるようにします（全シート入り）。ZIPに入る「PDFにする」をダブルクリックすると、お使いのPCのExcelがPDFを作ります（1チーム10秒ほど）。<b>Windows専用</b>です。Macの方は、Windowsの方にExcelを渡して作ってもらってください。</div>
-      </div>
-    </div>
   </div>
 
   <div class="card">
@@ -278,7 +263,7 @@
     <div id="zip"></div>
     <div id="dl" class="dl"></div>
     <details class="detail" id="detail"><summary>処理の詳細を表示</summary><div id="log"></div></details>
-    <details class="more safe"><summary>数字は書き換えず、ファイルは外へ送りません（詳しく）</summary><p>やるのは行/列/シートの削除・列幅/フォント/縮小表示/印刷範囲の調整だけ。<b>試合日を指定したときのみ</b>、表記・経歴シートの「歳」列と、差し込んだ選手表の「Age」列（監督の行まで）に、試合当日の年齢を入れます。それ以外の<b>セルの値・数字は一切書き換えません</b>（出力前に全セルを自動照合し変更を検知したら中止。歳列は試合日を指定したときのみ照合対象外）。新加入の色付けをONにしたときは、表記・経歴シートの該当行に<b>背景色を付けるだけ</b>です（値は変わりません）。また<b>常に</b>、全シートの中身とシート名から「女子」という文字だけを取り除きます（この変更は自動照合の対象外です）。<b>公式戦とリーグ戦を合体するとき</b>は、シートを写して並べ替え・名前を付け直すだけで、選手表の「Age」のほかに値は変えません（出力前に、合体後の全シートを写し元と1セルずつ照合し、違いがあれば中止）。元ファイルは変更せず別ファイルをダウンロード。処理はすべてブラウザ内で完結し、ファイルは外部送信されません。<b>PDF</b>は、ZIPに入る「PDFにする」がお使いのPCのExcelで作ります（この場合もPCの外へは出ません）。</p></details>
+    <details class="more safe"><summary>数字は書き換えず、ファイルは外へ送りません（詳しく）</summary><p>やるのは行/列/シートの削除・列幅/フォント/縮小表示/印刷範囲の調整だけ。<b>試合日を指定したときのみ</b>、表記・経歴シートの「歳」列と、差し込んだ選手表の「Age」列（監督の行まで）に、試合当日の年齢を入れます。それ以外の<b>セルの値・数字は一切書き換えません</b>（出力前に全セルを自動照合し変更を検知したら中止。歳列は試合日を指定したときのみ照合対象外）。新加入の色付けをONにしたときは、表記・経歴シートの該当行に<b>背景色を付けるだけ</b>です（値は変わりません）。また<b>常に</b>、全シートの中身とシート名から「女子」という文字だけを取り除きます（この変更は自動照合の対象外です）。<b>公式戦とリーグ戦を合体するとき</b>は、シートを写して並べ替え・名前を付け直すだけで、選手表の「Age」のほかに値は変えません（出力前に、合体後の全シートを写し元と1セルずつ照合し、違いがあれば中止）。元ファイルは変更せず別ファイルをダウンロード。処理はすべてブラウザ内で完結し、ファイルは外部送信されません。</p></details>
   </div>
 </div>
 
@@ -405,14 +390,11 @@ def finalize_hyoki_summary(name):
     return len(_OUTPUTS[name])
 def get_output(name):
     return _OUTPUTS.get(name, b"")
-def put_output(name, data):
-    _OUTPUTS[name] = bytes(data)
-def make_zip(names):
-    # 画面に出したファイルだけを詰める(「まとめExcelだけ」のとき各チーム分を混ぜない)
+def make_zip():
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        for nm in str(names).split("\\n"):
-            z.writestr(nm, _OUTPUTS[nm])
+        for nm, b in _OUTPUTS.items():
+            z.writestr(nm, b)
     return buf.getvalue()
 `;
 let pyodide=null, ready=false, selected=[];
@@ -566,68 +548,15 @@ function procName(n){ return n.replace(/\.xlsx$/i, "") + "_processed.xlsx"; }
 function zipName(){ const d=new Date(), p=n=>String(n).padStart(2,"0");
   return `Excelデータ加工_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.zip`; }
 function download(name, u8){
-  const blob=new Blob([u8],{type:/\.pdf$/i.test(name) ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  const blob=new Blob([u8],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; a.textContent="⬇ "+name; return a;
 }
-// ===== PDF版 =====
-// ふつうの人（2026-12-28）: ZIPに「PDFにする.bat」(中身は pdf_tool.txt) を入れ、展開後にダブルクリックしてもらう
-// PDF係があるPC（2026-12-27）: 待っている「PDF係」(pdf_helper/) に渡し、その場でPDFにする。
-//   使うのは #pdf-helper を付けて一度開いたブラウザだけ（ほかの人にChromeの接続許可を聞かせないため。#pdf-helper-off で戻る）
-const BAT_NAME="PDFにする.bat";
-let batBytes=null;
-async function loadBat(){
-  try{
-    const r=await fetch("pdf_tool.txt?v="+Date.now()); const t=await r.text();
-    if(r.ok && t.startsWith("@echo off")) batBytes=new TextEncoder().encode(t.replace(/\r?\n/g, "\r\n"));   // .bat の改行は必ずCRLF
-  }catch(e){}
-  return batBytes!==null;
-}
-loadBat();
-let usePdfHelper=false;
-try{
-  if(location.hash==="#pdf-helper") localStorage.setItem("kofaPdfHelper","1");
-  if(location.hash==="#pdf-helper-off") localStorage.removeItem("kofaPdfHelper");
-  usePdfHelper=localStorage.getItem("kofaPdfHelper")==="1";
-}catch(e){}
-const PDF_URL="http://127.0.0.1:47821";
-async function pdfAlive(){
-  try{
-    const r=await fetch(PDF_URL+"/health",{headers:{"X-Kofa-Pdf":"1"}, cache:"no-store", signal:AbortSignal.timeout(60000)});   // 初回はChromeの許可待ちがあるので長め
-    return r.ok && (await r.json()).ok===true;
-  }catch(e){ return false; }
-}
-async function toPdf(u8){
-  const r=await fetch(PDF_URL+"/convert",{method:"POST", headers:{"X-Kofa-Pdf":"1","Content-Type":"application/octet-stream"}, body:u8, signal:AbortSignal.timeout(240000)});
-  if(!r.ok){ let m="番号 "+r.status; try{ m=(await r.json()).error || m; }catch(e){} throw new Error(m); }
-  return new Uint8Array(await r.arrayBuffer());
-}
-let pdfCheckNo=0;
-async function checkPdf(){
-  const no=++pdfCheckNo, box=$("pdfState"), tx=$("pdfStateText"), on=$("pdfOut").checked;
-  box.style.display = on ? "" : "none"; $("pdfRetry").style.display="none";
-  if(!on) return;
-  if(!usePdfHelper){
-    box.className="pdfstate";
-    tx.textContent="ZIPに「PDFにする」を一緒に入れます。ZIPを展開してから、「PDFにする」をダブルクリックしてください。";
-    return;
-  }
-  box.className="pdfstate"; tx.textContent="PDF係を確かめています…（Chromeが接続の許可を聞いてきたら「許可」を押してください）";
-  const ok=await pdfAlive();
-  if(no!==pdfCheckNo) return;
-  box.className="pdfstate "+(ok ? "ok" : "ng");
-  tx.textContent = ok ? "✔ 準備OK（PDF係が動いています）"
-    : "⚠ PDF係につながりません。「PDF係を起こす」をダブルクリックするか、Chromeの接続の許可を確かめてください。このまま実行すると、代わりにZIPへ「PDFにする」を入れます。";
-  $("pdfRetry").style.display = ok ? "none" : "";
-}
-$("pdfOut").onchange=checkPdf; $("pdfRetry").onclick=checkPdf;
-
 runBtn.onclick=async()=>{
   if(!ready) return;
   runBtn.disabled=true; runBtn.textContent="処理中…";
   logEl.textContent=""; $("dl").innerHTML=""; summaryEl.textContent=""; summaryEl.className="summary";
   $("alert").className="alert"; $("alert").innerHTML=""; $("zip").innerHTML="";
-  const blocked=[], errored=[], outNames=[], links={}, pdfFailed=[];
-  const wantPdf=$("pdfOut").checked;
+  const blocked=[], errored=[], outNames=[];
   const delK=false;   // 「経歴シートを削除」欄は 2026-11-10 に廃止（合体で自動判断するため）。1つずつ整えるときは常に残す
   const delW=!$("keepW").checked;   // 既定は削除。「削除しない」にチェックしたときだけ残す
   const note = $("ageNote").value;
@@ -697,7 +626,7 @@ runBtn.onclick=async()=>{
       const outName=ret.split("\n")[0];
       log(ret.split("\n").slice(1).join("\n"));
       if(!hyokiOnly){
-        links[outName]=download(outName, toU8(getOut(outName))); $("dl").appendChild(links[outName]);
+        $("dl").appendChild(download(outName, toU8(getOut(outName))));
         outNames.push(outName);
       }
       okCount++;
@@ -717,7 +646,7 @@ runBtn.onclick=async()=>{
       const md = perFileDate ? (f.matchDate || mdGlobal) : mdGlobal;
       log(procOne(outName, buf, delK, md, delW, note, sumHyoki, tabCode, colorNew, newSummer, newWinter, stripJoshi));
       if(!hyokiOnly){
-        links[outName]=download(outName, toU8(getOut(outName))); $("dl").appendChild(links[outName]);
+        $("dl").appendChild(download(outName, toU8(getOut(outName))));
         outNames.push(outName);
       }
       okCount++;
@@ -736,59 +665,20 @@ runBtn.onclick=async()=>{
     if(len>0){
       sumName=nm; outNames.push(nm);
       const a=download(nm, toU8(getOut(nm))); a.className="zipbtn"; a.textContent="⬇ "+nm+"（表記まとめ）";
-      $("zip").appendChild(a); links[nm]=a;
+      $("zip").appendChild(a);
     }else{
       log("表記まとめ: 対象の表記シートが無かったため作成しませんでした");
     }
   }
-  // PDF版(オプション): Excelは全部できているので、ここで失敗してもExcelは受け取れる
-  let nPdf=0, withBat=false;
-  if(wantPdf && outNames.length && usePdfHelper){
-    log("\n===== PDF版 =====");
-    const xl=outNames.slice(), putOut=pyodide.globals.get("put_output");
-    let alive=await pdfAlive();
-    if(!alive) log("!! PDF係につながらないため、PDFは作っていません");
-    for(let i=0;i<xl.length;i++){
-      const nm=xl[i], pn=nm.replace(/\.xlsx$/i, ".pdf");
-      if(!alive){ pdfFailed.push(nm); continue; }
-      runBtn.textContent="PDF作成中… "+(i+1)+"/"+xl.length;
-      try{
-        const pdf=await toPdf(toU8(getOut(nm)));
-        putOut(pn, pdf);
-        const a=download(pn, pdf);
-        if(nm===sumName){ a.className="zipbtn"; a.textContent="⬇ "+pn+"（表記まとめ）"; }
-        links[nm].after(a);
-        outNames.splice(outNames.indexOf(nm)+1, 0, pn);
-        nPdf++; log("保存 -> "+pn);
-      }catch(e){
-        pdfFailed.push(nm); log("!! PDFエラー: "+nm+" / "+e);
-        alive=await pdfAlive();   // 係ごと止まっていたら残りは待たずに切り上げる
-        if(!alive) log("!! PDF係が止まったため、残りのPDFは作っていません");
-      }
-    }
-    runBtn.textContent="処理中…";
-    checkPdf();
-  }
-  // PDFを直接作らない・作れなかったとき: 「PDFにする」をZIPに入れる（すでにあるPDFは飛ばすので、足りない分だけ作られる）
-  const nOut = outNames.length;
-  if(wantPdf && nOut && (!usePdfHelper || pdfFailed.length)){
-    withBat = batBytes!==null || await loadBat();
-    if(withBat) pyodide.globals.get("put_output")(BAT_NAME, batBytes);
-    else log("!! 「PDFにする」を読み込めませんでした");
-  }
-  if(nOut>1 || withBat){
+  const nOut = (hyokiOnly ? 0 : okCount) + (sumName?1:0);
+  if(nOut>1){
     try{
-      const zip=toU8(pyodide.globals.get("make_zip")(outNames.concat(withBat ? [BAT_NAME] : []).join("\n")));
+      const zip=toU8(pyodide.globals.get("make_zip")());
       const a=document.createElement("a");
       a.className="zipbtn";
       a.href=URL.createObjectURL(new Blob([zip],{type:"application/zip"}));
-      a.download=zipName(); a.textContent="⬇ ZIPでまとめてダウンロード（"+nOut+"ファイル"+(withBat ? "＋「PDFにする」" : "")+"）";
+      a.download=zipName(); a.textContent="⬇ ZIPでまとめてダウンロード（"+nOut+"ファイル）";
       $("zip").appendChild(a);
-      if(withBat){
-        const g=document.createElement("div"); g.className="pdfstate"; g.style.margin="0 0 14px";
-        g.innerHTML="<b>PDFの作り方（Windows専用）</b><br>① 上のZIPをダウンロードし、右クリックして「すべて展開」<br>② 展開したフォルダの「PDFにする」をダブルクリック（1件10秒ほど）<br>③ 同じフォルダに、Excelと同じ名前のPDFができます";
-        $("zip").appendChild(g);
-      }
       const lab=document.createElement("div"); lab.className="dl-label"; lab.textContent="個別にダウンロード：";
       $("dl").prepend(lab);
     }catch(e){ log("ZIP作成エラー: "+e); }
@@ -808,16 +698,8 @@ runBtn.onclick=async()=>{
           await w.write(toU8(getOut(nm))); await w.close();
           saved++;
         }
-        let extra="";
-        if(withBat){   // ブラウザの守りで .bat だけ断られることがあるので、Excelとは分けて扱う
-          try{
-            const w=await (await dir.getFileHandle(BAT_NAME, {create:true})).createWritable();
-            await w.write(batBytes); await w.close();
-            extra="\n「PDFにする」も入れました。ダブルクリックするとPDFができます。";
-          }catch(e){ log("「PDFにする」をフォルダに保存できませんでした: "+e); extra="\n「PDFにする」はブラウザに止められて保存できませんでした。PDFを作るときはZIPを使ってください。"; }
-        }
         log("📁 フォルダへ "+saved+" 件を保存しました");
-        alert(saved+" 件を選んだフォルダに保存しました。"+extra);
+        alert(saved+" 件を選んだフォルダに保存しました。");
       }catch(e){ if(e && e.name!=="AbortError") log("フォルダ保存エラー: "+e); }
     };
     $("zip").appendChild(fb);
@@ -830,23 +712,9 @@ runBtn.onclick=async()=>{
       + blocked.join("<br>・");
     detailEl.open=true;
   }
-  if(wantPdf && nOut && !usePdfHelper && !withBat){
-    $("alert").className="alert danger";
-    $("alert").append("⚠ 「PDFにする」を読み込めなかったため、Excelだけを出しました。PDFも必要なときは、ページを開き直してもう一度実行してください。");
-  }
-  if(pdfFailed.length){
-    const box=document.createElement("div");
-    box.append("⚠ PDFを作れなかったファイルがあります（Excelは下から受け取れます）。"+(withBat ? "ZIPに入れた「PDFにする」をダブルクリックすると、足りないPDFだけ作れます：" : "PDF係が動いているか確かめて、もう一度実行してください："));
-    for(const nm of pdfFailed){ box.append(document.createElement("br"), "・"+nm); }
-    $("alert").className="alert danger"; $("alert").appendChild(box);
-    detailEl.open=true;
-  }
-  if(okCount===total && pdfFailed.length){
-    summaryEl.textContent = "⚠ Excelは "+okCount+"件すべて完了、PDFは "+pdfFailed.length+"件 作れませんでした。";
-    summaryEl.className="summary warn";
-  }else if(okCount===total){
+  if(okCount===total){
     summaryEl.textContent = "✔ " + okCount + "件すべて整形が完了しました"
-      + (nMerge ? "（うち合体 " + nMerge + "件）" : "") + (nPdf ? "・PDF "+nPdf+"件" : "") + "（セルの値は変更していません）";
+      + (nMerge ? "（うち合体 " + nMerge + "件）" : "") + "（セルの値は変更していません）";
     summaryEl.className="summary ok";
   }else{
     let msg = "⚠ " + okCount + "/" + total + "件 完了";
